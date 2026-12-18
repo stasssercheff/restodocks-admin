@@ -6,7 +6,8 @@ export const MARKETING_VISITS_PREFS_KEY = 'rd_admin_marketing_visits_prefs'
 export const MARKETING_EXCLUDE_IPS_LEGACY_KEY = 'admin_marketing_exclude_ips'
 
 export type MarketingVisitsPrefs = {
-  version: 2
+  /** v3: one-time reset of host/audience/viewMode so old «all + events» prefs stop hiding the real funnel. */
+  version: 3
   /** Comma-separated saved IP list (text field). */
   excludeIps: string
   /** Whether «Hide my IPs» is on. */
@@ -47,7 +48,7 @@ function sanitizeViewMode(value: unknown): 'sessions' | 'events' {
 
 export function defaultMarketingVisitsPrefs(): MarketingVisitsPrefs {
   return {
-    version: 2,
+    version: 3,
     excludeIps: '',
     excludeEnabled: false,
     clickedHideIps: [],
@@ -67,16 +68,27 @@ function deriveAudience(raw: Record<string, unknown>): AudienceMode {
   return 'real'
 }
 
+function prefsVersion(raw: Record<string, unknown>): number {
+  const v = raw.version
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0
+}
+
 export function sanitizeMarketingVisitsPrefs(input: unknown): MarketingVisitsPrefs {
   const defaults = defaultMarketingVisitsPrefs()
   if (!input || typeof input !== 'object') return defaults
   const raw = input as Record<string, unknown>
-  const host = typeof raw.host === 'string' && raw.host.trim() ? raw.host.trim() : defaults.host
   const sort = typeof raw.sort === 'string' && raw.sort.trim() ? raw.sort.trim() : defaults.sort
   const excludeIps = typeof raw.excludeIps === 'string' ? raw.excludeIps : defaults.excludeIps
-  const audience = deriveAudience(raw)
+  // v3 one-time: force prod + real + sessions so saved «all / events» from before
+  // session-glue no longer mix beta + app_open into the default funnel view.
+  const needsV3Reset = prefsVersion(raw) < 3
+  const audience = needsV3Reset ? 'real' : deriveAudience(raw)
+  const host = needsV3Reset
+    ? defaults.host
+    : (typeof raw.host === 'string' && raw.host.trim() ? raw.host.trim() : defaults.host)
+  const viewMode = needsV3Reset ? 'sessions' : sanitizeViewMode(raw.viewMode)
   return {
-    version: 2,
+    version: 3,
     excludeIps,
     excludeEnabled: raw.excludeEnabled === true,
     clickedHideIps: parseIpList(raw.clickedHideIps),
@@ -85,7 +97,7 @@ export function sanitizeMarketingVisitsPrefs(input: unknown): MarketingVisitsPre
     audience,
     host,
     sort,
-    viewMode: sanitizeViewMode(raw.viewMode),
+    viewMode,
   }
 }
 

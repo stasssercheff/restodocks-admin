@@ -369,7 +369,7 @@ let S = [{
         cta_start: "\xabНачать использование\xbb",
         cta_start_try_ultra: "\xabПопробовать ультра\xbb",
         page_view: "Просмотр витрины",
-        cta_demo: "Переход на \xabОбзор функционала\xbb",
+        cta_demo: "Попробовать демо",
         cta_join_pin: "Войти по PIN / сотрудником",
         popup_shown: "Показ попапа (промокод)",
         popup_dismiss: "Уход со страницы",
@@ -6196,7 +6196,7 @@ function eL() {
         } = useI18n(),
         tm = i18n.marketing,
         savedVisitsPrefs = (0, s.useMemo)(() => loadMarketingVisitsPrefs(), []),
-        [v, j] = (0, s.useState)(() => ed(-30)), [f, k] = (0, s.useState)(() => ed(0)), [L, T] = (0, s.useState)(""), [I, A] = (0, s.useState)(() => savedVisitsPrefs.host || "all"), [audience, setAudience] = (0, s.useState)(() => savedVisitsPrefs.audience || "real"), [q, H] = (0, s.useState)(() => !!savedVisitsPrefs.excludeEnabled), [W, J] = (0, s.useState)(() => savedVisitsPrefs.excludeIps || ""), [clickedHideIps, setClickedHideIps] = (0, s.useState)(() => savedVisitsPrefs.clickedHideIps || []), [z, G] = (0, s.useState)(() => savedVisitsPrefs.sort || "time_desc"), [viewMode, setViewMode] = (0, s.useState)(() => savedVisitsPrefs.viewMode || "sessions"), [expandedSessions, setExpandedSessions] = (0, s.useState)(() => new Set), [K, V] = (0, s.useState)(null), [B, Z] = (0, s.useState)(!0), [$, Y] = (0, s.useState)(!1), [Q, X] = (0, s.useState)(null), [ee, et] = (0, s.useState)(null), ea = D();
+        [v, j] = (0, s.useState)(() => ed(-30)), [f, k] = (0, s.useState)(() => ed(0)), [L, T] = (0, s.useState)(""), [I, A] = (0, s.useState)(() => savedVisitsPrefs.host || "prod"), [audience, setAudience] = (0, s.useState)(() => savedVisitsPrefs.audience || "real"), [q, H] = (0, s.useState)(() => !!savedVisitsPrefs.excludeEnabled), [W, J] = (0, s.useState)(() => savedVisitsPrefs.excludeIps || ""), [clickedHideIps, setClickedHideIps] = (0, s.useState)(() => savedVisitsPrefs.clickedHideIps || []), [z, G] = (0, s.useState)(() => savedVisitsPrefs.sort || "time_desc"), [viewMode, setViewMode] = (0, s.useState)(() => savedVisitsPrefs.viewMode || "sessions"), [expandedSessions, setExpandedSessions] = (0, s.useState)(() => new Set), [K, V] = (0, s.useState)(null), [B, Z] = (0, s.useState)(!0), [$, Y] = (0, s.useState)(!1), [Q, X] = (0, s.useState)(null), [ee, et] = (0, s.useState)(null), ea = D();
     const hostOptions = (0, s.useMemo)(() => [{
             value: "all",
             label: tm.hostsAll
@@ -6243,7 +6243,7 @@ function eL() {
     (0, s.useEffect)(() => {
         try {
             saveMarketingVisitsPrefs({
-                version: 2,
+                version: 3,
                 excludeIps: W,
                 excludeEnabled: q,
                 clickedHideIps,
