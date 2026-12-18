@@ -26,7 +26,7 @@ import {
   syncAdminUiPrefs,
   visibleNavTabs,
 } from '@/lib/admin-ui-prefs'
-import { groupVisitSessions } from '@/lib/marketing-visit-sessions'
+import { groupVisitSessions, withoutLoggedInAppNoise } from '@/lib/marketing-visit-sessions'
 import {
   loadMarketingVisitsPrefs,
   saveMarketingVisitsPrefs,
@@ -370,6 +370,8 @@ let S = [{
         cta_start_try_ultra: "\xabПопробовать ультра\xbb",
         page_view: "Просмотр страницы",
         cta_demo: "Переход на \xabОбзор функционала\xbb",
+        cta_join_pin: "Войти по PIN / сотрудником",
+        page_view: "Просмотр витрины",
         popup_shown: "Показ попапа (промокод)",
         popup_dismiss: "Уход со страницы",
         cta_about_promo: "Переход на страницу \xabО нас\xbb",
@@ -6304,6 +6306,8 @@ function eL() {
         }, [rowsAfterIpExclude]),
         el = (0, s.useMemo)(() => {
             let t = rowsAfterIpExclude.filter(row => matchesAudience(row, audience));
+            // Guest funnel («Люди»): drop logged-in app_open noise; keep in «Все».
+            if ("real" === audience) t = withoutLoggedInAppNoise(t);
             return t.sort((e, t) => {
                 switch (z) {
                     case "time_asc":

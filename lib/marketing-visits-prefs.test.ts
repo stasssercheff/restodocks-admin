@@ -18,7 +18,7 @@ function defaultMarketingVisitsPrefs() {
     excludeBots: true,
     excludeDatacenter: true,
     audience: 'real' as AudienceMode,
-    host: 'all',
+    host: 'prod',
     sort: 'time_desc',
     viewMode: 'sessions' as const,
   }
@@ -52,6 +52,7 @@ test('defaults to real audience (hide bots/cloud/AI noise)', () => {
   assert.equal(prefs.excludeBots, true)
   assert.equal(prefs.excludeDatacenter, true)
   assert.equal(prefs.viewMode, 'sessions')
+  assert.equal(prefs.host, 'prod')
   assert.equal(prefs.version, 2)
 })
 

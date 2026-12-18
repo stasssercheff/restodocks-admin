@@ -54,7 +54,7 @@ export function defaultMarketingVisitsPrefs(): MarketingVisitsPrefs {
     excludeBots: true,
     excludeDatacenter: true,
     audience: 'real',
-    host: 'all',
+    host: 'prod',
     sort: 'time_desc',
     viewMode: 'sessions',
   }
