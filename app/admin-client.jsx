@@ -6654,6 +6654,7 @@ function eL() {
                 label: tm.outcomeFilter,
                 title: tm.outcomeFilterTitle,
                 allLabel: tm.outcomeFilterAll,
+                selectedCountLabel: (n, total) => (tm.outcomeFilterCount || "{n} / {total}").replace("{n}", String(n)).replace("{total}", String(total)),
                 selected: outcomeFilter,
                 onChange: setOutcomeFilter,
                 labels: {
