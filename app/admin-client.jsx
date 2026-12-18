@@ -11,6 +11,7 @@ import StaffTab from './staff-tab'
 import PartnerScopeBanner from './partner-scope-banner'
 import SettingsTab from './settings-tab'
 import MarketingVisitsRecent from './marketing-visits-recent'
+import OutcomeFilterDropdown from './outcome-filter-dropdown'
 import AiProviderQuotas from './ai-provider-quotas'
 import { formatBucketLabel, lastHourPreset, todaySoFarPreset } from '@/lib/ai-usage-series'
 import { LanguageSwitcher, useI18n } from '@/lib/i18n'
@@ -27,6 +28,7 @@ import {
   visibleNavTabs,
 } from '@/lib/admin-ui-prefs'
 import { groupVisitSessions, withoutLoggedInAppNoise } from '@/lib/marketing-visit-sessions'
+import { VISIT_OUTCOMES, filterSessionsByOutcomes } from '@/lib/visit-outcome'
 import {
   loadMarketingVisitsPrefs,
   saveMarketingVisitsPrefs,
@@ -369,8 +371,9 @@ let S = [{
         cta_start: "\xabНачать использование\xbb",
         cta_start_try_ultra: "\xabПопробовать ультра\xbb",
         page_view: "Просмотр витрины",
-        cta_demo: "Попробовать демо",
+        cta_demo: "Открыл демо",
         cta_join_pin: "Войти по PIN / сотрудником",
+        cta_login: "Клик \xabВойти\xbb (шапка)",
         popup_shown: "Показ попапа (промокод)",
         popup_dismiss: "Уход со страницы",
         cta_about_promo: "Переход на страницу \xabО нас\xbb",
@@ -6196,7 +6199,7 @@ function eL() {
         } = useI18n(),
         tm = i18n.marketing,
         savedVisitsPrefs = (0, s.useMemo)(() => loadMarketingVisitsPrefs(), []),
-        [v, j] = (0, s.useState)(() => ed(-30)), [f, k] = (0, s.useState)(() => ed(0)), [L, T] = (0, s.useState)(""), [I, A] = (0, s.useState)(() => savedVisitsPrefs.host || "prod"), [audience, setAudience] = (0, s.useState)(() => savedVisitsPrefs.audience || "real"), [q, H] = (0, s.useState)(() => !!savedVisitsPrefs.excludeEnabled), [W, J] = (0, s.useState)(() => savedVisitsPrefs.excludeIps || ""), [clickedHideIps, setClickedHideIps] = (0, s.useState)(() => savedVisitsPrefs.clickedHideIps || []), [z, G] = (0, s.useState)(() => savedVisitsPrefs.sort || "time_desc"), [viewMode, setViewMode] = (0, s.useState)(() => savedVisitsPrefs.viewMode || "sessions"), [expandedSessions, setExpandedSessions] = (0, s.useState)(() => new Set), [K, V] = (0, s.useState)(null), [B, Z] = (0, s.useState)(!0), [$, Y] = (0, s.useState)(!1), [Q, X] = (0, s.useState)(null), [ee, et] = (0, s.useState)(null), ea = D();
+        [v, j] = (0, s.useState)(() => ed(-30)), [f, k] = (0, s.useState)(() => ed(0)), [L, T] = (0, s.useState)(""), [I, A] = (0, s.useState)(() => savedVisitsPrefs.host || "prod"), [audience, setAudience] = (0, s.useState)(() => savedVisitsPrefs.audience || "real"), [q, H] = (0, s.useState)(() => !!savedVisitsPrefs.excludeEnabled), [W, J] = (0, s.useState)(() => savedVisitsPrefs.excludeIps || ""), [clickedHideIps, setClickedHideIps] = (0, s.useState)(() => savedVisitsPrefs.clickedHideIps || []), [z, G] = (0, s.useState)(() => savedVisitsPrefs.sort || "time_desc"), [viewMode, setViewMode] = (0, s.useState)(() => savedVisitsPrefs.viewMode || "sessions"), [outcomeFilter, setOutcomeFilter] = (0, s.useState)(() => new Set(VISIT_OUTCOMES)), [expandedSessions, setExpandedSessions] = (0, s.useState)(() => new Set), [K, V] = (0, s.useState)(null), [B, Z] = (0, s.useState)(!0), [$, Y] = (0, s.useState)(!1), [Q, X] = (0, s.useState)(null), [ee, et] = (0, s.useState)(null), ea = D();
     const hostOptions = (0, s.useMemo)(() => [{
             value: "all",
             label: tm.hostsAll
@@ -6326,13 +6329,21 @@ function eL() {
         visitSessions = (0, s.useMemo)(() => {
             // Always regroup on the client so dedupe/merge stays in sync with filters
             // (never trust a pre-built API `sessions` snapshot that can lag the bundle).
-            return groupVisitSessions(el)
-        }, [el]),
+            return filterSessionsByOutcomes(groupVisitSessions(el), outcomeFilter)
+        }, [el, outcomeFilter]),
+        eventsForView = (0, s.useMemo)(() => {
+            if (outcomeFilter.size === 0 || outcomeFilter.size >= VISIT_OUTCOMES.length) return el
+            let rows = []
+            for (let session of visitSessions) {
+                for (let ev of session.events) rows.push(ev)
+            }
+            return rows
+        }, [el, visitSessions, outcomeFilter]),
         // Event/people stats must use the same filtered rows as the table
         // (hidden IPs / datacenter filter must not appear in the cards).
         filteredEventTypeCounts = (0, s.useMemo)(() => {
             let map = new Map;
-            for (let row of el) {
+            for (let row of eventsForView) {
                 let key = (null != row.event_type ? row.event_type : "").trim() || "(empty)";
                 map.set(key, (map.get(key) || 0) + 1)
             }
@@ -6340,7 +6351,7 @@ function eL() {
                 event_type,
                 count
             }))
-        }, [el]),
+        }, [eventsForView]),
         filteredVisitorKindPeople = (0, s.useMemo)(() => {
             let map = new Map;
             for (let session of visitSessions) {
@@ -6639,20 +6650,33 @@ function eL() {
                         children: e.label
                     }, e.value))
                 })]
+            }), (0, r.jsx)(OutcomeFilterDropdown, {
+                label: tm.outcomeFilter,
+                title: tm.outcomeFilterTitle,
+                allLabel: tm.outcomeFilterAll,
+                selectedCountLabel: (n, total) => (tm.outcomeFilterCount || "{n} / {total}").replace("{n}", String(n)).replace("{total}", String(total)),
+                selected: outcomeFilter,
+                onChange: setOutcomeFilter,
+                labels: {
+                    logged_in: tm.outcomeLoggedIn,
+                    registered: tm.outcomeRegistered,
+                    opened_demo: tm.outcomeOpenedDemo,
+                    left: tm.outcomeLeft
+                }
             }), (0, r.jsx)("button", {
                 type: "button",
                 onClick: () => void ei(),
                 disabled: B,
                 className: "bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-medium",
                 children: B || $ ? tm.refreshing : tm.refresh
-            }), (null == K ? void 0 : K.meta) || el.length || visitSessions.length ? (0, r.jsxs)("div", {
+            }), (null == K ? void 0 : K.meta) || eventsForView.length || visitSessions.length ? (0, r.jsxs)("div", {
                 className: "text-xs text-gray-500 ml-auto text-right",
                 children: [(0, r.jsxs)("div", {
                     title: tm.peopleTitle,
                     children: [(0, r.jsx)("span", {
                         className: "text-emerald-300 font-medium",
                         children: tm.people
-                    }), ": ", visitSessions.length, " · ", tm.records, ": ", el.length]
+                    }), ": ", visitSessions.length, " · ", tm.records, ": ", eventsForView.length]
                 }), eo ? (0, r.jsx)("div", {
                     className: "mt-0.5",
                     children: eo
@@ -6701,7 +6725,7 @@ function eL() {
             viewMode: viewMode,
             onViewModeChange: setViewMode,
             loading: B,
-            events: el,
+            events: eventsForView,
             sessions: visitSessions,
             expandedSessions: expandedSessions,
             onToggleSession: toggleSession,

@@ -16,6 +16,7 @@ import {
   visitStepLabel,
   type VisitStepCopy,
 } from '@/lib/visit-step-label'
+import { visitOutcome, type VisitOutcome } from '@/lib/visit-outcome'
 
 type Tm = {
   recentTitle: string
@@ -56,6 +57,10 @@ type Tm = {
   startEvent: string
   leftAt: string
   leftAtTitle: string
+  outcomeRegistered: string
+  outcomeLoggedIn: string
+  outcomeOpenedDemo: string
+  outcomeLeft: string
   promoView: string
   journeyTitle: string
   events: {
@@ -210,6 +215,13 @@ function NoiseBadges({
   )
 }
 
+function outcomeLabel(outcome: VisitOutcome, tm: Tm): string {
+  if (outcome === 'registered') return tm.outcomeRegistered
+  if (outcome === 'logged_in') return tm.outcomeLoggedIn
+  if (outcome === 'opened_demo') return tm.outcomeOpenedDemo
+  return tm.outcomeLeft
+}
+
 function PaceBadge({
   session,
   tm,
@@ -255,6 +267,7 @@ function DurationMeta({
 }) {
   const duration = formatDurationMs(session.durationMs, locale)
   const sameMoment = session.first_at === session.last_at || session.event_count < 2
+  const leftOnly = visitOutcome(session) === 'left'
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-1">
       <span
@@ -263,7 +276,7 @@ function DurationMeta({
       >
         {sameMoment ? duration : `${tm.visitDuration}: ${duration}`}
       </span>
-      <PaceBadge session={session} tm={tm} />
+      {leftOnly ? <PaceBadge session={session} tm={tm} /> : null}
       {!sameMoment ? (
         <span className="text-[10px] text-gray-500 font-mono">
           {formatVisitTime(session.first_at, session.timezone)}
@@ -357,12 +370,18 @@ function SessionJourney({
   const steps = visitJourneySteps(session.timeline, labelEvent, labelPath, copy)
   const exit = visitExitLabel(session.timeline, labelEvent, labelPath, copy)
   const journey = steps.join(' → ') || '—'
+  const outcome = visitOutcome(session)
+  const status = outcomeLabel(outcome, tm)
   return (
     <div className="space-y-0.5">
-      <div className="text-emerald-200/90 font-medium leading-snug" title={tm.leftAtTitle}>
-        <span className="text-gray-500 font-normal">{tm.leftAt}: </span>
-        {exit}
-      </div>
+      {outcome === 'left' ? (
+        <div className="text-emerald-200/90 font-medium leading-snug" title={tm.leftAtTitle}>
+          <span className="text-gray-500 font-normal">{tm.leftAt}: </span>
+          {exit}
+        </div>
+      ) : (
+        <div className="text-emerald-200/90 font-medium leading-snug">{status}</div>
+      )}
       {steps.length > 1 ? (
         <div className="text-gray-400 text-[11px] leading-snug">
           <span className="text-gray-600">{tm.journeyTitle}: </span>
