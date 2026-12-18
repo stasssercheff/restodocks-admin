@@ -79,6 +79,7 @@ const FUNNEL_PROGRESS_TYPES = new Set([
   'cta_start_try_ultra',
   'cta_demo',
   'cta_join_pin',
+  'cta_login',
   'app_login',
 ])
 
