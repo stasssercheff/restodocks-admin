@@ -63,6 +63,49 @@ export const DUP_EVENT_WINDOW_MS = 2_000
  * Preview/beta often double-fires locale_chosen with a fresh session_id.
  */
 export const MERGE_SAME_IP_WINDOW_MS = 30_000
+/**
+ * Historical repair: /promo used to write locale_chosen under a fresh UUID,
+ * while language/registration used the persistent browser id. Same person,
+ * same IP, often within a day — glue those orphan landings onto the real funnel.
+ */
+export const MERGE_FUNNEL_IP_WINDOW_MS = 24 * 60 * 60 * 1000
+
+const ORPHAN_LANDING_TYPES = new Set(['locale_chosen', 'page_view'])
+const FUNNEL_PROGRESS_TYPES = new Set([
+  'registration',
+  'registration_nav_start_using',
+  'registration_nav_try_ultra',
+  'cta_start',
+  'cta_start_try_ultra',
+  'cta_demo',
+  'cta_join_pin',
+  'app_login',
+])
+
+function sessionTypeSet(session: VisitSession): Set<string> {
+  return new Set(
+    session.event_types
+      .map(t => (t ?? '').trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+function isOrphanLandingSession(session: VisitSession): boolean {
+  const types = sessionTypeSet(session)
+  if (types.size === 0) return false
+  for (const t of types) {
+    if (!ORPHAN_LANDING_TYPES.has(t)) return false
+  }
+  return true
+}
+
+function hasFunnelProgress(session: VisitSession): boolean {
+  const types = sessionTypeSet(session)
+  for (const t of types) {
+    if (FUNNEL_PROGRESS_TYPES.has(t)) return true
+  }
+  return false
+}
 
 function sessionKey(row: VisitEvent): string {
   const sid = (row.session_id ?? '').trim()
@@ -269,6 +312,73 @@ export function mergeNearbySameIpSessions(
   return merged.sort((a, b) => b.last_at.localeCompare(a.last_at))
 }
 
+/**
+ * Glue orphan /promo landings (only locale_chosen/page_view) onto a later
+ * same-IP funnel session within [MERGE_FUNNEL_IP_WINDOW_MS].
+ */
+export function mergeOrphanLandingSessions(
+  sessions: VisitSession[],
+  windowMs: number = MERGE_FUNNEL_IP_WINDOW_MS,
+): VisitSession[] {
+  if (sessions.length <= 1) return sessions
+
+  const byIp = new Map<string, VisitSession[]>()
+  const noIp: VisitSession[] = []
+  for (const session of sessions) {
+    const ip = normalizeIp(session.ip)
+    if (!ip) {
+      noIp.push(session)
+      continue
+    }
+    const list = byIp.get(ip)
+    if (list) list.push(session)
+    else byIp.set(ip, [session])
+  }
+
+  const out: VisitSession[] = [...noIp]
+  for (const [, group] of byIp) {
+    const ordered = [...group].sort((a, b) => a.first_at.localeCompare(b.first_at))
+    const used = new Set<number>()
+    for (let i = 0; i < ordered.length; i++) {
+      if (used.has(i)) continue
+      const cur = ordered[i]
+      if (!isOrphanLandingSession(cur)) {
+        out.push(cur)
+        continue
+      }
+      let partnerIdx = -1
+      for (let j = i + 1; j < ordered.length; j++) {
+        if (used.has(j)) continue
+        const cand = ordered[j]
+        if (!hasFunnelProgress(cand)) continue
+        if (sessionGapMs(cur, cand) > windowMs) break
+        partnerIdx = j
+        break
+      }
+      if (partnerIdx < 0) {
+        out.push(cur)
+        continue
+      }
+      used.add(i)
+      used.add(partnerIdx)
+      const partner = ordered[partnerIdx]
+      const events = [...cur.events, ...partner.events]
+      const key = `f:${normalizeIp(cur.ip)}:${cur.key}+${partner.key}`
+      out.push(buildSession(key, events))
+    }
+  }
+
+  return out.sort((a, b) => b.last_at.localeCompare(a.last_at))
+}
+
+/** Drop logged-in app noise from the guest funnel view. */
+export function withoutLoggedInAppNoise(rows: VisitEvent[]): VisitEvent[] {
+  return rows.filter(row => {
+    const t = (row.event_type ?? '').trim().toLowerCase()
+    return t !== 'app_open'
+  })
+}
+
 /** Group flat marketing_visits rows into one card per visitor session. */
 export function groupVisitSessions(rows: VisitEvent[]): VisitSession[] {
   const map = new Map<string, VisitEvent[]>()
@@ -284,5 +394,5 @@ export function groupVisitSessions(rows: VisitEvent[]): VisitSession[] {
     provisional.push(buildSession(key, events))
   }
 
-  return mergeNearbySameIpSessions(provisional)
+  return mergeOrphanLandingSessions(mergeNearbySameIpSessions(provisional))
 }

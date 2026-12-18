@@ -6,6 +6,7 @@ import {
   groupVisitSessions,
   mergeNearbySameIpSessions,
   visitPace,
+  withoutLoggedInAppNoise,
   type VisitEvent,
 } from './marketing-visit-sessions.ts'
 
@@ -100,6 +101,27 @@ test('same IP minutes apart stays two visits', () => {
     row({ id: 2, created_at: '2026-09-30T00:45:38Z', session_id: 'b', event_type: 'locale_chosen', ip: '13.219.19.81', path: '/promo' }),
   ])
   assert.equal(sessions.length, 2)
+})
+
+test('orphan landing glues onto later same-IP registration within a day', () => {
+  const sessions = groupVisitSessions([
+    row({ id: 1, created_at: '2026-12-04T08:24:20Z', session_id: 'ephemeral', event_type: 'locale_chosen', ip: '153.52.121.147', path: '/promo' }),
+    row({ id: 2, created_at: '2026-12-04T11:40:50Z', session_id: 'persistent', event_type: 'registration', ip: '153.52.121.147', path: '/register-company' }),
+  ])
+  assert.equal(sessions.length, 1)
+  assert.equal(sessions[0].event_count, 2)
+  assert.ok(sessions[0].event_types.includes('locale_chosen'))
+  assert.ok(sessions[0].event_types.includes('registration'))
+})
+
+test('withoutLoggedInAppNoise drops app_open only', () => {
+  const kept = withoutLoggedInAppNoise([
+    row({ id: 1, event_type: 'locale_chosen' }),
+    row({ id: 2, event_type: 'app_open' }),
+    row({ id: 3, event_type: 'app_login' }),
+  ])
+  assert.equal(kept.length, 2)
+  assert.deepEqual(kept.map(r => r.event_type), ['locale_chosen', 'app_login'])
 })
 
 test('dedupeNearDuplicateEvents keeps distinct actions', () => {
