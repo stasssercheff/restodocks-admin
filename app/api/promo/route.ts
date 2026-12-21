@@ -37,8 +37,21 @@ const PATCH_ALLOWED = [
   'grant_mode', 'grant_until', 'grant_days',
   'activation_duration_days', 'grants_additive_only', 'grants_branch_slot_packs',
   'grants_employee_slot_packs', 'grants_subscription_type', 'is_disabled',
-  'max_branches', 'max_redemptions',
+  'max_branches', 'max_redemptions', 'grants_limits_renew_monthly',
+  'grants_restobot_usd_cap',
 ] as const
+
+function parseRestobotUsdCap(raw: unknown): number | null | { error: string } {
+  if (raw == null || raw === '') return null
+  const n = typeof raw === 'number' ? raw : Number(String(raw).trim().replace(',', '.'))
+  if (!Number.isFinite(n) || n <= 0) {
+    return { error: 'Лимит Restobot: укажи сумму $ больше 0 или оставь пустым (тогда $1)' }
+  }
+  if (n > 100) {
+    return { error: 'Лимит Restobot: максимум $100 в месяц' }
+  }
+  return Math.round(n * 100) / 100
+}
 
 type PromoRow = Record<string, unknown> & {
   id: number
@@ -144,9 +157,16 @@ export async function POST(req: NextRequest) {
     grants_employee_slot_packs: body.grants_employee_slot_packs ?? 0,
     grants_branch_slot_packs: body.grants_branch_slot_packs ?? 0,
     grants_additive_only: !!body.grants_additive_only,
+    grants_limits_renew_monthly: !!body.grants_limits_renew_monthly,
     max_redemptions: body.max_redemptions ?? 1,
     is_disabled: false,
   }
+
+  const restobotCap = parseRestobotUsdCap(body.grants_restobot_usd_cap)
+  if (restobotCap && typeof restobotCap === 'object' && 'error' in restobotCap) {
+    return NextResponse.json({ error: restobotCap.error }, { status: 400 })
+  }
+  insert.grants_restobot_usd_cap = restobotCap
 
   if (body.grant_mode) {
     const grant = normalizeGrant(body)
@@ -182,6 +202,14 @@ export async function PATCH(req: NextRequest) {
   const patch: Record<string, unknown> = Object.fromEntries(
     Object.entries(updates).filter(([k]) => PATCH_ALLOWED.includes(k as typeof PATCH_ALLOWED[number]))
   )
+
+  if ('grants_restobot_usd_cap' in patch) {
+    const restobotCap = parseRestobotUsdCap(patch.grants_restobot_usd_cap)
+    if (restobotCap && typeof restobotCap === 'object' && 'error' in restobotCap) {
+      return NextResponse.json({ error: restobotCap.error }, { status: 400 })
+    }
+    patch.grants_restobot_usd_cap = restobotCap
+  }
 
   if ('grant_mode' in patch || 'grant_until' in patch || 'grant_days' in patch) {
     const grant = normalizeGrant({

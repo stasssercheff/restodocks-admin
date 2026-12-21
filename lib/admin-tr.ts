@@ -220,6 +220,17 @@ const adminRuEnBase: Record<string, string> = {
     'Renewable AI limits every month (from promo apply date)',
   'Возобновляемые ИИ-лимиты каждый месяц (от даты применения)':
     'Renewable AI limits every month (from apply date)',
+  'Лимит Restobot, $': 'Restobot cap, $',
+  '1 = стандарт': '1 = default',
+  'Restobot $': 'Restobot $',
+  'Лимит Restobot, $ в месяц (пусто = стандарт $1)': 'Restobot monthly cap, $ (empty = default $1)',
+  'Лимит Restobot, $ в месяц. Пусто / $1 = стандарт.': 'Restobot monthly cap, $. Empty / $1 = default.',
+  'Потолок Restobot $ в месяц после погашения. Пусто = $1.': 'Restobot monthly USD cap after redemption. Empty = $1.',
+  'Пока промо действует, Restobot у заведения может тратить до этой суммы в месяц. Пусто — стандарт $1. Чтобы расширить одному заведению — код на 1 активацию; многим — увеличь «Сколько учётных записей».':
+    'While the promo is active, the venue Restobot can spend up to this monthly amount. Empty = default $1. One venue: 1 activation; many: raise “How many accounts”.',
+  '/мес': '/mo',
+  '$1/мес (стандарт)': '$1/mo (default)',
+  'Restobot: ': 'Restobot: ',
   'Подписки расширения (отдельно от промокода тарифа)':
     'Add-on subscriptions (separate from plan promo)',
   'Промокодов нет': 'No promo codes',

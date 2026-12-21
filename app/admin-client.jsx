@@ -3652,6 +3652,7 @@ function ej() {
         [U, O] = (0, s.useState)("0"),
         [F, M] = (0, s.useState)(!1),
         [q, H] = (0, s.useState)(!1),
+        [rbCap, setRbCap] = (0, s.useState)(""),
         [W, J] = (0, s.useState)("1"),
         [z, G] = (0, s.useState)(""),
         [K, V] = (0, s.useState)("all"),
@@ -3715,6 +3716,7 @@ function ej() {
                         grants_branch_slot_packs: r,
                         grants_additive_only: F,
                         grants_limits_renew_monthly: q,
+                        grants_restobot_usd_cap: rbCap.trim() ? rbCap.trim() : null,
                         max_redemptions: s
                     })
                 }),
@@ -3723,7 +3725,7 @@ function ej() {
                 g("string" == typeof(null == a ? void 0 : a.error) ? a.error : tr("Не удалось создать промокод (").concat(t.status, ")"));
                 return
             }
-            y(""), v(""), N(""), _(""), k(""), S("legacy"), T("ultra"), E(""), A(""), R("0"), O("0"), M(!1), H(!1), J("1"), await Q()
+            y(""), v(""), N(""), _(""), k(""), S("legacy"), T("ultra"), E(""), A(""), R("0"), O("0"), M(!1), H(!1), setRbCap(""), J("1"), await Q()
         } finally {
             u(!1)
         }
@@ -3961,6 +3963,24 @@ function ej() {
             body: JSON.stringify({
                 id: e.id,
                 grants_limits_renew_monthly: t
+            })
+        }), await Q()
+    }
+    async function editRestobotCap(e) {
+        let cur = e.grants_restobot_usd_cap != null && Number(e.grants_restobot_usd_cap) > 0
+            ? String(e.grants_restobot_usd_cap)
+            : "";
+        let raw = prompt(tr("Лимит Restobot, $ в месяц (пусто = стандарт $1)"), cur);
+        if (null === raw) return;
+        let t = raw.trim();
+        await fetch("/api/promo", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                id: e.id,
+                grants_restobot_usd_cap: t ? t : null
             })
         }), await Q()
     }
@@ -4314,6 +4334,22 @@ function ej() {
                         checked: q,
                         onChange: e => H(e.target.checked)
                     }), tr("Возобновляемые ИИ-лимиты каждый месяц (от даты применения)")]
+                }), (0, r.jsxs)("div", {
+                    className: "flex flex-col gap-1",
+                    children: [(0, r.jsx)("label", {
+                        className: "text-xs text-gray-500",
+                        title: tr("Пока промо действует, Restobot у заведения может тратить до этой суммы в месяц. Пусто — стандарт $1. Чтобы расширить одному заведению — код на 1 активацию; многим — увеличь «Сколько учётных записей»."),
+                        children: tr("Лимит Restobot, $")
+                    }), (0, r.jsx)("input", {
+                        type: "number",
+                        min: "0.5",
+                        max: "100",
+                        step: "0.5",
+                        value: rbCap,
+                        onChange: e => setRbCap(e.target.value),
+                        placeholder: tr("1 = стандарт"),
+                        className: "bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500 text-sm w-full sm:w-28"
+                    })]
                 }), (0, r.jsx)("button", {
                     onClick: X,
                     disabled: m || !h.trim(),
@@ -4435,6 +4471,10 @@ function ej() {
                                     className: "px-4 py-3 text-center text-[10px] uppercase max-w-[6rem]",
                                     title: tr("ИИ-лимиты: ежемесячно от даты погашения или одноразовый пул"),
                                     children: tr("ИИ/мес")
+                                }), (0, r.jsx)("th", {
+                                    className: "px-4 py-3 text-center text-[10px] uppercase",
+                                    title: tr("Потолок Restobot $ в месяц после погашения. Пусто = $1."),
+                                    children: tr("Restobot $")
                                 }), (0, r.jsx)("th", {
                                     className: "px-4 py-3 text-left",
                                     children: tr("Создан")
@@ -4625,6 +4665,17 @@ function ej() {
                                             })
                                         })
                                     }), (0, r.jsx)("td", {
+                                        className: "px-4 py-3 text-center",
+                                        children: (0, r.jsx)("button", {
+                                            type: "button",
+                                            onClick: () => void editRestobotCap(e),
+                                            className: "text-xs font-mono hover:text-indigo-400 transition",
+                                            title: tr("Лимит Restobot, $ в месяц. Пусто / $1 = стандарт."),
+                                            children: e.grants_restobot_usd_cap != null && Number(e.grants_restobot_usd_cap) > 0
+                                                ? "$".concat(Number(e.grants_restobot_usd_cap))
+                                                : "$1"
+                                        })
+                                    }), (0, r.jsx)("td", {
                                         className: "px-4 py-3 text-gray-500 text-xs whitespace-nowrap",
                                         title: e.created_at,
                                         children: ec(e.created_at)
@@ -4761,6 +4812,13 @@ function ej() {
                                     checked: !!e.grants_limits_renew_monthly,
                                     onChange: () => void ey(e)
                                 }), tr("ИИ-лимиты/мес")]
+                            }), (0, r.jsx)("button", {
+                                type: "button",
+                                onClick: () => void editRestobotCap(e),
+                                className: "text-left text-xs text-gray-400 hover:text-indigo-300",
+                                children: [tr("Restobot: "), e.grants_restobot_usd_cap != null && Number(e.grants_restobot_usd_cap) > 0
+                                    ? "$".concat(Number(e.grants_restobot_usd_cap), tr("/мес"))
+                                    : tr("$1/мес (стандарт)")]
                             }), (0, r.jsxs)("span", {
                                 children: [tr("создан "), es(e.created_at)]
                             })]
